@@ -6,7 +6,7 @@ const { pool, initializeDatabase } = require('./database/db');
 const excelService = require('./services/excelService');
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 5013;
 
 const VALID_FLOORS = [
   'Ground Floor',
