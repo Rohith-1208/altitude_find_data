@@ -1,0 +1,24 @@
+{
+  "name": "college-altitude-collector",
+  "version": "1.0.0",
+  "description": "College Altitude Data Collection System using Browser Geolocation API, Node.js, Express, MySQL, and ExcelJS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "geolocation",
+    "altitude",
+    "mysql",
+    "exceljs",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  }
+}

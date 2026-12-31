@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Altitude App" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>College Altitude Data Collector</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">ALT</div>
+        <div>
+          <h1>College Altitude Data Collector</h1>
+          <p class="subtitle" id="currentDateBadge">Loading date...</p>
+        </div>
+      </div>
+
+      <div class="nav-menu-wrapper">
+        <button
+          type="button"
+          id="menuToggleBtn"
+          class="hamburger-btn"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="navDropdown"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <nav id="navDropdown" class="nav-dropdown hidden" aria-label="Main Menu">
+          <button type="button" class="nav-item active" data-view="dashboard">
+            Dashboard
+          </button>
+          <a href="/api/excel/download" class="nav-item nav-item-excel" download="College_Altitude_Dataset.xlsx">
+            Download Excel (.xlsx)
+          </a>
+          <button type="button" class="nav-item" data-view="averages">
+            Slot Average
+          </button>
+          <button type="button" class="nav-item" data-view="history">
+            Slot History
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Global Notification Banner -->
+    <div id="notificationBanner" class="notification hidden" role="alert" aria-live="polite">
+      <span id="notificationMessage"></span>
+      <button type="button" id="notificationClose" class="notification-close" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- Excel Retry Sync Banner -->
+    <div id="excelSyncBanner" class="sync-banner hidden" role="status">
+      <div>
+        <strong>Excel Sync Pending:</strong>
+        <span id="excelSyncText">Some saved readings have not been written to the Excel workbook yet.</span>
+      </div>
+      <button type="button" id="retryExcelSyncBtn" class="btn btn-secondary">
+        Retry Excel Sync
+      </button>
+    </div>
+
+    <!-- 1st Page: Daily Collection Dashboard -->
+    <div id="view-dashboard" class="view-panel">
+      <section class="card" aria-labelledby="dashboardHeading">
+        <div class="section-header">
+          <h2 id="dashboardHeading">Daily Collection Dashboard</h2>
+          <span class="total-badge" id="totalRatioBadge">Total: 0/90</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card stat-blue">
+            <span class="stat-label">Collected Today</span>
+            <span class="stat-value" id="statCollected">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Expected Today</span>
+            <span class="stat-value" id="statExpected">90</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Remaining</span>
+            <span class="stat-value" id="statRemaining">90</span>
+          </div>
+          <div class="stat-card stat-green">
+            <span class="stat-label">Completion</span>
+            <span class="stat-value" id="statPercentage">0%</span>
+          </div>
+        </div>
+
+        <div class="session-progress-section">
+          <h3>Session Progress (3 Samples per Position)</h3>
+          <div class="session-grid">
+            <div class="session-item">
+              <div class="session-row">
+                <span class="session-name">Morning</span>
+                <span class="session-count" id="morningCount">0/30</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="morningBar" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="session-item">
+              <div class="session-row">
+                <span class="session-name">Afternoon</span>
+                <span class="session-count" id="afternoonCount">0/30</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="afternoonBar" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="session-item">
+              <div class="session-row">
+                <span class="session-name">Evening</span>
+                <span class="session-count" id="eveningCount">0/30</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="eveningBar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <button type="button" id="goToCollectBtn" class="btn btn-primary btn-large">
+        Collect Altitudes Data
+      </button>
+    </div>
+
+    <!-- 2nd Page: Collect Altitudes Data -->
+    <div id="view-collect" class="view-panel hidden">
+      <section class="card" aria-labelledby="collectionHeading">
+        <div class="section-header">
+          <div class="header-with-back">
+            <button type="button" class="btn btn-secondary btn-back" data-back-dashboard>
+              &larr; Back
+            </button>
+            <h2 id="collectionHeading">Collect Altitudes Data</h2>
+          </div>
+          <span id="slotStatusBadge" class="slot-status slot-open">0/3 samples recorded</span>
+        </div>
+
+        <form id="collectionForm" novalidate>
+          <!-- A. Session Selection -->
+          <div class="form-group">
+            <label class="group-label">Session</label>
+            <div class="option-grid option-grid-3" role="radiogroup" aria-label="Session Selection">
+              <label class="option-pill">
+                <input type="radio" name="session" value="Morning" checked />
+                <span>Morning</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="session" value="Afternoon" />
+                <span>Afternoon</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="session" value="Evening" />
+                <span>Evening</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- B. Floor Selection (3 on row 1, 2 centered on row 2) -->
+          <div class="form-group">
+            <label class="group-label">Floor</label>
+            <div class="floor-flex-grid" role="radiogroup" aria-label="Floor Selection">
+              <label class="option-pill">
+                <input type="radio" name="floor" value="Ground Floor" checked />
+                <span>Ground Floor</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="floor" value="First Floor" />
+                <span>First Floor</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="floor" value="Second Floor" />
+                <span>Second Floor</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="floor" value="Third Floor" />
+                <span>Third Floor</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="floor" value="Fourth Floor" />
+                <span>Fourth Floor</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- C. Position Selection -->
+          <div class="form-group">
+            <label class="group-label">Position</label>
+            <div class="option-grid option-grid-2" role="radiogroup" aria-label="Position Selection">
+              <label class="option-pill">
+                <input type="radio" name="position" value="Position 1" checked />
+                <span>Position 1</span>
+              </label>
+              <label class="option-pill">
+                <input type="radio" name="position" value="Position 2" />
+                <span>Position 2</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- D. GPS Collection & Save Reading Side-by-Side -->
+          <div class="gps-panel">
+            <div class="action-pair-grid">
+              <button type="button" id="refreshGpsBtn" class="btn btn-primary btn-action">
+                <span class="spinner hidden" id="gpsSpinner" aria-hidden="true"></span>
+                <span id="refreshGpsText">REFRESH GPS</span>
+              </button>
+
+              <button type="submit" id="saveReadingBtn" class="btn btn-success btn-action" disabled>
+                <span class="spinner hidden" id="saveSpinner" aria-hidden="true"></span>
+                <span id="saveReadingText">SAVE READING</span>
+              </button>
+            </div>
+
+            <div id="gpsErrorBox" class="gps-error hidden" role="alert"></div>
+
+            <!-- E. Altitude, Date, Time Readouts -->
+            <div class="gps-readout-grid">
+              <div class="readout-box">
+                <span class="readout-label">Altitude</span>
+                <span class="readout-value" id="displayAltitude">--</span>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">Date</span>
+                <span class="readout-value" id="displayDate">--</span>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">Time</span>
+                <span class="readout-value" id="displayTime">--</span>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Navbar View: Slot Average -->
+    <div id="view-averages" class="view-panel hidden">
+      <section class="card" aria-labelledby="averagesHeading">
+        <div class="section-header">
+          <div class="header-with-back">
+            <button type="button" class="btn btn-secondary btn-back" data-back-dashboard>
+              &larr; Back
+            </button>
+            <h2 id="averagesHeading">Slot Average</h2>
+          </div>
+          <span class="slot-status slot-open">Sum of samples &divide; count</span>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Session</th>
+                <th>Floor</th>
+                <th>Position</th>
+                <th>Samples</th>
+                <th>Average Altitude (m)</th>
+              </tr>
+            </thead>
+            <tbody id="averagesTableBody">
+              <tr>
+                <td colspan="6" class="empty-state">No slot averages yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Navbar View: Slot History -->
+    <div id="view-history" class="view-panel hidden">
+      <section class="card" aria-labelledby="historyHeading">
+        <div class="section-header history-header">
+          <div class="header-with-back">
+            <button type="button" class="btn btn-secondary btn-back" data-back-dashboard>
+              &larr; Back
+            </button>
+            <h2 id="historyHeading">Slot History</h2>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-field">
+              <label for="filterDate">Date</label>
+              <input type="date" id="filterDate" />
+            </div>
+            <div class="filter-field">
+              <label for="filterFloor">Floor</label>
+              <select id="filterFloor">
+                <option value="All">All Floors</option>
+                <option value="Ground Floor">Ground Floor</option>
+                <option value="First Floor">First Floor</option>
+                <option value="Second Floor">Second Floor</option>
+                <option value="Third Floor">Third Floor</option>
+                <option value="Fourth Floor">Fourth Floor</option>
+              </select>
+            </div>
+            <button type="button" id="clearFiltersBtn" class="btn btn-secondary">
+              Show All
+            </button>
+          </div>
+        </div>
+
+        <div id="historyLoading" class="loading-row hidden">Loading readings...</div>
+
+        <div class="table-wrapper">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Session</th>
+                <th>Floor</th>
+                <th>Position</th>
+                <th>Sample</th>
+                <th>Altitude (m)</th>
+                <th>Collection Time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">No readings recorded yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

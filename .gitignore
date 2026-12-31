@@ -1,0 +1,16 @@
+# Node / Express backend
+node_modules/
+.env
+*.log
+*.tmp
+
+# Flutter build outputs & large binaries
+college_altitude_app/build/
+college_altitude_app/.dart_tool/
+*.apk
+*.aab
+
+# Local media / OS files
+*.mp4
+.DS_Store
+Thumbs.db
